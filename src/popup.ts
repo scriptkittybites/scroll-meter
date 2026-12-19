@@ -340,7 +340,9 @@ function drawLeftOdometer(
   const divisor = km ? unit() : smallUnit;
   const useTenths = targetPeriodMeters / divisor < 10000;
   const units = drumMeters / divisor;
-  const scaledVal = Math.min(99999, Math.max(0, units * (useTenths ? 10 : 1)));
+  const raw = Math.min(99999, Math.max(0, units * (useTenths ? 10 : 1)));
+  // Roll only during transitions. At rest every wheel must be centered.
+  const scaledVal = drumMeters === targetPeriodMeters ? Math.floor(raw) : raw;
 
   ctx.fillStyle = "#57534e";
   ctx.font = "700 9.5px ui-monospace, SFMono-Regular, Consolas, monospace";
@@ -362,35 +364,40 @@ function drawLeftOdometer(
   const powers = [10000, 1000, 100, 10, 1];
   powers.forEach((pow, idx) => {
     const isLast = idx === 4;
-    const x = leftX + idx * (drumW + gap) + (useTenths && isLast ? 4 : 0);
+    const fraction = useTenths && isLast;
+    const width = fraction ? drumW - 8 : drumW;
+    const x = leftX + idx * (drumW + gap) + (fraction ? 12 : 0);
 
     let digitFloat = Math.floor(scaledVal / pow) % 10;
     if (pow === 1) {
       digitFloat = scaledVal % 10;
     } else {
       const rem = (scaledVal % pow) / pow;
-      if (rem > 0.86) digitFloat += (rem - 0.86) / 0.14;
+      if (rem > 1 - 1 / pow) digitFloat += scaledVal % 1;
     }
 
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect(x, drumY, drumW, drumH, 3.5);
+    ctx.roundRect(x, drumY, width, drumH, 3.5);
     ctx.clip();
 
-    ctx.fillStyle = isLast ? "#ea580c" : "#faf8f2";
-    ctx.fillRect(x, drumY, drumW, drumH);
+    ctx.fillStyle = fraction ? "#ba4208" : "#faf8f2";
+    ctx.fillRect(x, drumY, width, drumH);
 
     const baseD = Math.floor(digitFloat);
     const frac = digitFloat - baseD;
-    ctx.fillStyle = isLast ? "#fff7ed" : "#1c1917";
-    ctx.font = "700 20px ui-monospace, SFMono-Regular, Consolas, monospace";
+    ctx.fillStyle = fraction ? "#ffffff" : "#1c1917";
+    ctx.font =
+      "700 " +
+      (fraction ? 16 : 20) +
+      "px ui-monospace, SFMono-Regular, Consolas, monospace";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
     for (let off = -1; off <= 1; off++) {
       const d = (((baseD + off) % 10) + 10) % 10;
       const dy = drumY + drumH / 2 - (frac - off) * 31;
-      ctx.fillText(String(d), x + drumW / 2, dy + 0.5);
+      ctx.fillText(String(d), x + width / 2, dy + 0.5);
     }
 
     const shade = ctx.createLinearGradient(0, drumY, 0, drumY + drumH);
@@ -400,15 +407,15 @@ function drawLeftOdometer(
     shade.addColorStop(0.75, "rgba(0,0,0,0.03)");
     shade.addColorStop(1, "rgba(0,0,0,0.55)");
     ctx.fillStyle = shade;
-    ctx.fillRect(x, drumY, drumW, drumH);
+    ctx.fillRect(x, drumY, width, drumH);
     ctx.restore();
   });
 
   if (useTenths) {
-    const dotX = leftX + 4 * (drumW + gap) + 0.5;
-    ctx.fillStyle = "#ff7b3d";
+    const dotX = leftX + 4 * (drumW + gap) + (12 - gap) / 2;
+    ctx.fillStyle = "#fffaf0";
     ctx.beginPath();
-    ctx.arc(dotX, drumY + drumH - 7, 1.8, 0, Math.PI * 2);
+    ctx.arc(dotX, drumY + drumH / 2 + 6, 3.5, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -758,7 +765,10 @@ function headline(kick = false) {
   const px =
     selected === 3 ? state.px : period(state.days, [1, 7, 30][selected]);
   const m = meters(px);
-  el("distance").textContent = label(m);
+  el("distance").textContent =
+    !state.miles && m >= 10 && m < 1000
+      ? (Math.floor(m * 10) / 10).toFixed(1) + " m"
+      : label(m);
   el("landmark").textContent = landmarkText(m);
   periods.forEach((b, i) =>
     b.setAttribute("aria-pressed", String(selected === i)),

@@ -1,6 +1,6 @@
 # AI Handoff: Visual & Motion Upgrade Notes
 
-**Current build 0.1.4** includes local unit preferences, a live speed needle and milestone captions. Consult [beta results](beta.md) and [celebrations](celebrations.md) for current behavior. The original design handoff below describes 0.1.0.
+**Current build 0.1.6** includes the narrower tenths drum with centered resting digits and matching `0.1 m` headline readout (`10–999.9 m`), thousandth-mile target precision, local unit preferences, a live speed needle and milestone captions. Consult [beta results](beta.md) and [celebrations](celebrations.md) for current behavior. The original design handoff below describes 0.1.0.
 
 This document summarizes the visual and animation upgrades applied to **Scroll Meter `0.1.0`**, why each decision was made, what core modules were intentionally left untouched, and which flexible extension seams are ready for the next AI collaborator to finish the project.
 

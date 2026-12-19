@@ -20,7 +20,7 @@ How far have you scrolled today? Scroll Meter turns vertical page movement into 
 
 The estimate uses 96 CSS pixels per inch. Display scaling and automatic page movement affect what that number means. [Measurement details](docs/architecture.md) · [Security and reporting](SECURITY.md)
 
-**Local Chromium beta · 0.1.5** · [Browser validation and open release checks](docs/beta.md) · [Visual upgrade notes](docs/handoff.md)
+**Local Chromium beta · 0.1.6** · [Browser validation and open release checks](docs/beta.md) · [Visual upgrade notes](docs/handoff.md)
 
 Default lifetime milestones are 100 m, 1 km, 5 km, 10 km, 25 km, 50 km and 100 km. Each is earned once. Only one automatic celebration plays per local day. Milestone sparks include a brief text caption naming the highest threshold crossed. Settings previews use a labeled sample. No new permissions are required.
 

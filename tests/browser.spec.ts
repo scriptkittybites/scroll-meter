@@ -31,6 +31,21 @@ test("unmodified build starts without host access or collectors", async ({}, inf
       ).toEqual({ denied: true });
     }
     await expect(popup.locator("#pause")).toHaveText("Pause");
+    await popup.emulateMedia({ reducedMotion: "reduce" });
+    await popup.addInitScript(() => {
+      const original = chrome.runtime.sendMessage.bind(chrome.runtime);
+      Object.assign(chrome.runtime, {
+        sendMessage: async (msg: { op: string }) => {
+          const r = await original(msg);
+          if (msg.op === "read" && r.state) r.state.px = (37.19 * 96) / 0.0254;
+          return r;
+        },
+      });
+    });
+    await popup.reload();
+    await popup.getByRole("button", { name: "Lifetime", exact: true }).click();
+    await expect(popup.locator("#distance")).toHaveText("37.1 m");
+    await popup.getByRole("button", { name: "Today", exact: true }).click();
     expect(
       await popup.evaluate(
         async () => (await chrome.permissions.getAll()).origins,
