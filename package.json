@@ -1,0 +1,24 @@
+{
+  "name": "scroll-meter",
+  "version": "0.1.5",
+  "description": "Measure how far pages travel on a tactile split-drum odometer and amber Moto Halo gauge. Totals stay on this device.",
+  "scripts": {
+    "test": "vitest run tests/domain.test.ts tests/ledger.test.ts",
+    "build": "tsc && node build.mjs",
+    "browser": "playwright test tests/browser.spec.ts tests/speed.spec.ts --workers=1"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "fake-indexeddb": "^6.2.9",
+    "idb": "^8.0.4",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
