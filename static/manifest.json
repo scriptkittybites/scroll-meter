@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Scroll Meter",
+  "version": "0.1.5",
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self'; object-src 'none'; connect-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'"
+  },
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "minimum_chrome_version": "120",
+  "description": "Measure how far pages travel on a tactile split-drum odometer and amber Moto Halo gauge. Totals stay on this device.",
+  "incognito": "not_allowed",
+  "permissions": ["activeTab", "scripting"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "background": { "service_worker": "worker.js" },
+  "action": { "default_popup": "popup.html", "default_title": "Scroll Meter" }
+}

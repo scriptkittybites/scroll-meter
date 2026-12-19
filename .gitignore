@@ -1,0 +1,17 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+*.zip
+.env*
+.npmrc
+*.pem
+*.key
+*.pfx
+*.crx
+*.log
+.vscode/
+.idea/
+.codex/
+.DS_Store
+Thumbs.db
