@@ -1,3 +1,7 @@
+# Local beta 0.1.8
+
+All 15 unit tests and 3 headless Chromium tests (18 total) passed. Default lifetime milestones (`100 m` through `100 km`) are no longer locked: Settings displays clean read-only milestone pills at rest, and toggling **Edit / Done** reveals in-place **Add**, inline value editing (`Save / Cancel`), **Remove** and **Restore defaults** controls without adding a separate page, while preserving earned journal awards and preventing duplicate re-triggers.
+
 # Local beta 0.1.7
 
 All 14 unit tests and 3 headless Chromium checks passed. The milestone test checks the heading, distance, extended visibility, cleanup and pointer passthrough. Settings previews honor reduced motion.

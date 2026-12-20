@@ -2,10 +2,12 @@ import {
   day,
   defaults,
   distance,
+  maxTargets,
   mile,
   mileTarget,
   meters,
   period,
+  validTarget,
   type State,
 } from "./domain";
 const label = (m: number) => distance(m, !!state?.miles);
@@ -35,6 +37,8 @@ let selected = 0,
   site = "",
   tabId: number | undefined,
   liveTab = false,
+  editMode = false,
+  editingTarget: number | null = null,
   state: State | undefined;
 
 // Instrument physics & car-ignition warm-up state
@@ -118,6 +122,121 @@ function row(text: string, detail: string, remove?: () => void) {
   if (remove) action.onclick = remove;
   div.append(action);
   return div;
+}
+
+function targetCard(t: number) {
+  const text = milestone(t);
+  const imperial = !!state?.miles;
+  const card = document.createElement("div");
+
+  if (editingTarget === t) {
+    card.className = "target-card editing";
+    const field = document.createElement("input");
+    field.type = "number";
+    field.className = "edit-input";
+    field.setAttribute("aria-label", "Edit " + text);
+    field.min = field.step = imperial ? "0.001" : "1";
+    field.max = imperial ? "62137.119" : "100000000";
+    field.value = imperial
+      ? String(Number((t / mile).toFixed(3)))
+      : String(Math.round(t));
+
+    const save = () => {
+      if (!state) return;
+      const val = field.valueAsNumber;
+      const next = imperial ? mileTarget(val) : val;
+      if (!validTarget(next)) {
+        error(
+          imperial
+            ? "Enter a target between 0.001 and 62,137.119 miles."
+            : "Enter a whole-meter target between 1 and 100,000,000.",
+        );
+        return;
+      }
+      if (next === t) {
+        editingTarget = null;
+        error("");
+        draw();
+        return;
+      }
+      if (state.targets.includes(next)) {
+        error("Use a unique target. That milestone already exists.");
+        return;
+      }
+      editingTarget = null;
+      error("");
+      void update({ op: "edit", from: t, to: next });
+    };
+
+    const cancelEdit = () => {
+      editingTarget = null;
+      error("");
+      draw();
+    };
+
+    field.onkeydown = (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        save();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        cancelEdit();
+      }
+    };
+
+    const actions = document.createElement("div");
+    actions.className = "target-actions";
+
+    const saveBtn = document.createElement("button");
+    saveBtn.type = "button";
+    saveBtn.textContent = "Save";
+    saveBtn.setAttribute("aria-pressed", "true");
+    saveBtn.onclick = save;
+
+    const cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.textContent = "Cancel";
+    cancelBtn.onclick = cancelEdit;
+
+    actions.append(saveBtn, cancelBtn);
+    card.append(field, actions);
+    queueMicrotask(() => {
+      field.focus();
+      field.select();
+    });
+    return card;
+  }
+
+  card.className = "target-card";
+  const valueBtn = document.createElement("button");
+  valueBtn.type = "button";
+  valueBtn.className = "target-value-btn";
+  valueBtn.textContent = text + " ✎";
+  valueBtn.title = "Edit " + text;
+  valueBtn.setAttribute("aria-label", "Edit " + text);
+  valueBtn.onclick = () => {
+    editingTarget = t;
+    error("");
+    draw();
+  };
+
+  const actions = document.createElement("div");
+  actions.className = "target-actions";
+
+  const removeBtn = document.createElement("button");
+  removeBtn.type = "button";
+  removeBtn.className = "danger";
+  removeBtn.textContent = "Remove";
+  removeBtn.setAttribute("aria-label", "Remove " + text);
+  removeBtn.onclick = () => {
+    if (editingTarget === t) editingTarget = null;
+    error("");
+    void update({ op: "remove", m: t });
+  };
+
+  actions.append(removeBtn);
+  card.append(valueBtn, actions);
+  return card;
 }
 
 function syncTargets(kick = false) {
@@ -847,17 +966,38 @@ function draw() {
   button("preview").textContent = motion.matches
     ? "Reduced motion on"
     : "Preview celebration";
-  el("targets").replaceChildren(
-    ...state.targets.map((t) =>
-      defaults.includes(t)
-        ? row(milestone(t), "Default")
-        : row(
-            milestone(t),
-            "Remove",
-            () => void update({ op: "remove", m: t }),
-          ),
-    ),
+  const editBtn = button("edit-milestones");
+  editBtn.textContent = editMode ? "Done" : "Edit";
+  editBtn.setAttribute("aria-pressed", String(editMode));
+  el("restore").hidden = !editMode;
+  el("milestone-form").hidden = !editMode;
+  button("restore").disabled = defaults.every((d) =>
+    state!.targets.includes(d),
   );
+  if (editingTarget !== null && !state.targets.includes(editingTarget)) {
+    editingTarget = null;
+  }
+  const targetsBox = el("targets");
+  targetsBox.className = editMode ? "grid" : "pills";
+  if (!state.targets.length) {
+    const empty = document.createElement("div");
+    empty.className = "milestone-empty";
+    empty.textContent = editMode
+      ? "All milestones removed. Add one above or click Restore defaults."
+      : "No milestones active. Click Edit to add milestones.";
+    targetsBox.replaceChildren(empty);
+  } else if (!editMode) {
+    targetsBox.replaceChildren(
+      ...state.targets.map((t) => {
+        const pill = document.createElement("span");
+        pill.className = "milestone-pill";
+        pill.textContent = milestone(t);
+        return pill;
+      }),
+    );
+  } else {
+    targetsBox.replaceChildren(...state.targets.map((t) => targetCard(t)));
+  }
 }
 
 async function status() {
@@ -974,6 +1114,11 @@ el("revoke").onclick = async () => {
   await sync();
 };
 el("settings").onclick = () => {
+  if (!el("prefs").hidden) {
+    editMode = false;
+    editingTarget = null;
+    error("");
+  }
   el("prefs").hidden = !el("prefs").hidden;
   el("home").hidden = !el("prefs").hidden;
   el("settings").setAttribute(
@@ -981,7 +1126,14 @@ el("settings").onclick = () => {
     el("prefs").hidden ? "Settings" : "Return to trail",
   );
   if (el("prefs").hidden && !rafId) paintInstrument(performance.now());
+  draw();
   void status();
+};
+el("edit-milestones").onclick = () => {
+  editMode = !editMode;
+  editingTarget = null;
+  error("");
+  draw();
 };
 periods.forEach(
   (b, i) =>
@@ -1016,14 +1168,24 @@ document.querySelector("form")!.onsubmit = (e) => {
   if (!state) return;
   const value = input("target").valueAsNumber;
   const m = state.miles ? mileTarget(value) : value;
-  if (state.targets.includes(m) || state.targets.length >= defaults.length + 20)
-    return error("Use a unique target. Up to 20 custom targets allowed.");
+  if (state.targets.includes(m) || state.targets.length >= maxTargets)
+    return error(
+      `Use a unique target. Up to ${maxTargets} milestones allowed.`,
+    );
   error("");
+  editingTarget = null;
   void update({ op: "add", m });
   input("target").value = "";
 };
+el("restore").onclick = () => {
+  editingTarget = null;
+  error("");
+  void update({ op: "defaults" });
+};
 for (const id of ["metric", "imperial"]) {
   button(id).onclick = () => {
+    editingTarget = null;
+    error("");
     input("target").value = "";
     void update({ op: "units", miles: id === "imperial" });
   };

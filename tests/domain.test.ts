@@ -1,6 +1,35 @@
 import { test, expect } from "vitest";
-import { distance, mileTarget } from "../src/domain";
+import {
+  defaults,
+  distance,
+  editTarget,
+  mileTarget,
+  restoreDefaults,
+} from "../src/domain";
 import { validRequest, protocol } from "../src/protocol";
+test("default milestones can be edited, removed and restored without losing awards", () => {
+  const s = initial();
+  s.px = (120 * 96) / 0.0254;
+  s.awards[100] = "2026-12-20";
+  expect(validRequest({ op: "edit", protocol, from: 1000, to: 1500 })).toBe(
+    true,
+  );
+  expect(validRequest({ op: "edit", protocol, from: 1000, to: 1000 })).toBe(
+    false,
+  );
+  expect(validRequest({ op: "defaults", protocol })).toBe(true);
+  editTarget(s, 100, 80);
+  expect(s.targets).toContain(80);
+  expect(s.targets).not.toContain(100);
+  expect(s.awards[80]).toBe("Already passed");
+  expect(s.awards[100]).toBe("2026-12-20");
+  target(s, 5000, true);
+  expect(s.targets).not.toContain(5000);
+  restoreDefaults(s);
+  for (const d of defaults) expect(s.targets).toContain(d);
+  expect(s.targets).toContain(80);
+  expect(s.awards[100]).toBe("2026-12-20");
+});
 test("custom mile awards wait for the exact displayed boundary", () => {
   const s = initial(),
     m = mileTarget(1);

@@ -30,12 +30,21 @@ export function validRequest(value: unknown): value is Request {
       return (
         typeof r.m === "number" && validTarget(r.m) && r.m >= 1 && r.m <= 1e8
       );
+    case "edit":
+      return (
+        typeof r.from === "number" &&
+        validTarget(r.from) &&
+        typeof r.to === "number" &&
+        validTarget(r.to) &&
+        r.from !== r.to
+      );
     case "hello":
     case "register":
     case "read":
     case "pause":
     case "clear":
     case "effects":
+    case "defaults":
       return true;
     default:
       return false;

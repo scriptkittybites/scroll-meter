@@ -3,6 +3,8 @@ import {
   initial,
   credit,
   target,
+  editTarget,
+  restoreDefaults,
   upgradeMilestones,
   type State,
 } from "./domain";
@@ -22,8 +24,9 @@ const database = openDB<Database>("trail", 1, {
 });
 export type Command =
   | { op: "units"; miles: boolean }
-  | { op: "read" | "pause" | "clear" | "effects" | "hello" }
+  | { op: "read" | "pause" | "clear" | "effects" | "hello" | "defaults" }
   | { op: "add" | "remove"; m: number }
+  | { op: "edit"; from: number; to: number }
   | {
       op: "travel";
       generation: string;
@@ -98,6 +101,12 @@ export async function transact(cmd: Command, documentId = "") {
     case "add":
     case "remove":
       target(state, cmd.m, cmd.op === "remove");
+      break;
+    case "edit":
+      editTarget(state, cmd.from, cmd.to);
+      break;
+    case "defaults":
+      restoreDefaults(state);
       break;
     case "hello":
       return { generation: state.generation, paused: state.paused };

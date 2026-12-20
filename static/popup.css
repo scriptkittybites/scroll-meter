@@ -3,6 +3,9 @@
 * {
   box-sizing: border-box;
 }
+[hidden] {
+  display: none !important;
+}
 body {
   margin: 0;
   width: 420px;
@@ -277,7 +280,118 @@ p {
   flex: 1;
   min-width: 0;
 }
-#targets .row,
+.milestone-head {
+  margin: 18px 0 8px;
+}
+.milestone-head h3 {
+  margin: 0;
+}
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#restore,
+#edit-milestones {
+  padding: 4px 10px;
+  font-size: 11.5px;
+}
+#milestone-form:not([hidden]) {
+  margin-bottom: 8px;
+}
+#targets.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.milestone-pill {
+  font:
+    600 11.5px ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    monospace;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #efede6;
+  border: 1px solid #d6d3c8;
+  color: #292524;
+}
+.milestone-empty {
+  font-size: 12px;
+  color: #57534e;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #efede6;
+}
+#targets.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 8px;
+}
+.target-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  background: #ffffff;
+  border: 1px solid #d4d0c3;
+  border-radius: 9px;
+  min-width: 0;
+}
+.target-card.editing {
+  grid-column: 1 / -1;
+  border-color: #ea580c;
+}
+.target-value-btn {
+  font:
+    600 12px ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    monospace;
+  border: none;
+  background: transparent;
+  padding: 2px 4px;
+  margin-left: -4px;
+  border-radius: 6px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.target-value-btn:hover {
+  background: #f0eee6;
+  text-decoration: underline;
+}
+.target-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.target-actions button {
+  padding: 3px 7px;
+  font-size: 11.5px;
+  border-radius: 7px;
+}
+.target-actions .danger {
+  color: #b91c1c;
+  border-color: #fca5a5;
+  background: #fff5f5;
+}
+.target-actions .danger:hover {
+  background: #fee2e2;
+}
+.edit-input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  font-size: 12px;
+  border-radius: 7px;
+}
 #entries .row {
   margin-top: 8px;
 }

@@ -104,9 +104,75 @@ test("local trail", async ({}, info) => {
     await popup.locator("body").screenshot({ path: "test-results/trail.png" });
     await expect(popup.locator("#revoke")).toBeVisible({ timeout: 4000 });
     await popup.click("#settings");
+    await expect(popup.locator("#milestone-form")).toBeHidden();
+    await expect(popup.getByRole("button", { name: /^Remove / })).toHaveCount(
+      0,
+    );
+    await expect(popup.locator(".milestone-pill")).toHaveText([
+      "100 m",
+      "1 km",
+      "5 km",
+      "10 km",
+      "25 km",
+      "50 km",
+      "100 km",
+    ]);
+    await popup.click("#edit-milestones");
+    await expect(popup.locator("#edit-milestones")).toHaveText("Done");
+    await expect(popup.locator("#milestone-form")).toBeVisible();
+    await expect(popup.locator("#restore")).toBeDisabled();
+    await popup.getByRole("button", { name: "Edit 5 km" }).click();
+    await popup.getByLabel("Edit 5 km").fill("6000");
+    await popup.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(popup.locator(".target-value-btn")).toHaveText([
+      "100 m ✎",
+      "1 km ✎",
+      "6 km ✎",
+      "10 km ✎",
+      "25 km ✎",
+      "50 km ✎",
+      "100 km ✎",
+    ]);
+    await popup.getByRole("button", { name: "Remove 10 km" }).click();
+    await expect(popup.locator(".target-value-btn")).toHaveText([
+      "100 m ✎",
+      "1 km ✎",
+      "6 km ✎",
+      "25 km ✎",
+      "50 km ✎",
+      "100 km ✎",
+    ]);
+    await expect(popup.locator("#restore")).toBeEnabled();
+    await popup.click("#restore");
+    await expect(popup.locator(".target-value-btn")).toHaveText([
+      "100 m ✎",
+      "1 km ✎",
+      "5 km ✎",
+      "6 km ✎",
+      "10 km ✎",
+      "25 km ✎",
+      "50 km ✎",
+      "100 km ✎",
+    ]);
+    await expect(popup.locator("#restore")).toBeDisabled();
+    await popup.getByRole("button", { name: "Remove 6 km" }).click();
     await popup.fill("#target", "1");
     await popup.click("form button");
-    await expect(popup.locator("#targets")).toContainText("1 m");
+    await popup.click("#edit-milestones");
+    await expect(popup.locator("#edit-milestones")).toHaveText("Edit");
+    await expect(popup.getByRole("button", { name: /^Remove / })).toHaveCount(
+      0,
+    );
+    await expect(popup.locator(".milestone-pill")).toHaveText([
+      "1 m",
+      "100 m",
+      "1 km",
+      "5 km",
+      "10 km",
+      "25 km",
+      "50 km",
+      "100 km",
+    ]);
     await popup.click("#settings");
     const page = await ctx.newPage();
     await page.goto("https://example.org/private");

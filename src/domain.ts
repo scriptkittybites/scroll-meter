@@ -78,14 +78,31 @@ export function upgradeMilestones(s: State) {
     if (t <= meters(s.px)) s.awards[t] ??= "Already passed";
   s.version = 2;
 }
+export const maxTargets = defaults.length + 20;
 export function target(s: State, m: number, remove = false) {
-  if (!validTarget(m) || defaults.includes(m)) return;
+  if (!validTarget(m)) return;
   if (remove) s.targets = s.targets.filter((t) => t !== m);
-  else if (!s.targets.includes(m) && s.targets.length < defaults.length + 20) {
+  else if (!s.targets.includes(m) && s.targets.length < maxTargets) {
     s.targets.push(m);
     s.targets.sort((a, b) => a - b);
     if (meters(s.px) >= m) s.awards[m] ??= "Already passed";
   }
+}
+export function editTarget(s: State, from: number, to: number) {
+  if (!validTarget(from) || !validTarget(to) || from === to) return;
+  const idx = s.targets.indexOf(from);
+  if (idx === -1 || s.targets.includes(to)) return;
+  s.targets[idx] = to;
+  s.targets.sort((a, b) => a - b);
+  if (meters(s.px) >= to) s.awards[to] ??= "Already passed";
+}
+export function restoreDefaults(s: State) {
+  const custom = s.targets.filter((t) => !defaults.includes(t));
+  s.targets = [...defaults, ...custom]
+    .slice(0, maxTargets)
+    .sort((a, b) => a - b);
+  for (const t of defaults)
+    if (meters(s.px) >= t) s.awards[t] ??= "Already passed";
 }
 export function credit(
   s: State,
