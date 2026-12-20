@@ -1,8 +1,8 @@
 # Milestone horizon celebration
 
-Version 0.1.3 adds a 2.2-second plain-text caption in the closed shadow root. Only the winning delivery receives the highest new threshold and unit choice. The page can observe the host and anyone looking at the screen can see the caption. Disable milestone celebrations in Settings to hide both the sparks and caption.
+Version 0.1.7 shows a five-second caption with a bold amber heading, highlighted distance and small app name in the closed shadow root. Only the winning delivery receives the highest new threshold and unit choice. The page can observe the host and anyone looking at the screen can see the caption. Disable milestone celebrations in Settings to hide both the sparks and caption.
 
-> **Visual Upgrade Note:** The in-page celebration renderer in `src/effects.ts` was upgraded from 14 DOM-parsed SVG silhouettes to a single closed-Shadow-DOM `<canvas>` **Amber-Neon Horizon Tachometer Sweep & Luminous Spark Cascade** (`1,320 ms`, additive glow, air drag, and sinusoidal drift) matching the popup's amber Moto Halo gauge while preserving every policy, privacy, and reduced-motion invariant below. See [docs/handoff.md](handoff.md) for details.
+> **Visual Upgrade Note:** The in-page celebration renderer in `src/effects.ts` was upgraded from 14 DOM-parsed SVG silhouettes to a single closed-Shadow-DOM `<canvas>` **Amber-Neon Horizon Tachometer Sweep & Luminous Spark Cascade** (`two waves from the corners over 3,000 ms`, additive glow, air drag, and sinusoidal drift) matching the popup's amber Moto Halo gauge while preserving every policy, privacy, and reduced-motion invariant below. See [docs/handoff.md](handoff.md) for details.
 
 ## Award policy
 

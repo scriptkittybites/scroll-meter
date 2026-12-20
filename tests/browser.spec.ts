@@ -126,14 +126,23 @@ test("local trail", async ({}, info) => {
       pierce: true,
     });
     expect(JSON.stringify(tree)).toContain("Congratulations!");
-    expect(JSON.stringify(tree)).toContain("You’ve scrolled 1 meter in total.");
+    const textNodes = (node: typeof tree.root): string =>
+      node.nodeValue +
+      [...(node.children ?? []), ...(node.shadowRoots ?? [])]
+        .map(textNodes)
+        .join("");
+    expect(textNodes(tree.root)).toContain("You’ve scrolled 1 meter in total.");
+    await page.waitForTimeout(1450);
+    await page.screenshot({ path: info.outputPath("celebration.png") });
     expect(
       await overlay.evaluate(
         (host) => host.shadowRoot === null && host.textContent === "",
       ),
     ).toBe(true);
     await inspector.detach();
-    await expect(overlay).toHaveCount(0);
+    await page.waitForTimeout(2050);
+    await expect(overlay).toHaveCount(1);
+    await expect(overlay).toHaveCount(0, { timeout: 3000 });
     await expect(popup.locator("#distance")).toHaveText("2.64 m");
     await scroll(5000);
     for (const y of [200, 700]) {
