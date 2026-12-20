@@ -49,7 +49,7 @@ export function bloom(target: number, miles: boolean, preview = false) {
   const events = new AbortController();
   const opts = { signal: events.signal };
   let raf = 0;
-  const timeout = setTimeout(cancel, 2450);
+  const timeout = setTimeout(cancel, 5350);
 
   dispose = () => {
     clearTimeout(timeout);
@@ -65,14 +65,16 @@ export function bloom(target: number, miles: boolean, preview = false) {
 
   try {
     const W = Math.max(320, innerWidth);
-    const H = Math.max(240, innerHeight);
+    const H = Math.min(420, innerHeight);
     const dpr = Math.min(2, devicePixelRatio || 1);
 
     const surface = document.createElement("canvas");
     surface.width = Math.round(W * dpr);
     surface.height = Math.round(H * dpr);
     surface.style.cssText =
-      "position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none";
+      "position:absolute;bottom:0;left:0;width:100%;height:" +
+      H +
+      "px;display:block;pointer-events:none";
     const ctx = surface.getContext("2d");
     if (!ctx) {
       cancel();
@@ -82,62 +84,70 @@ export function bloom(target: number, miles: boolean, preview = false) {
     shadow.append(surface);
     const caption = document.createElement("div");
     caption.style.cssText =
-      "position:absolute;bottom:clamp(32px,12vh,110px);left:50%;width:max-content;max-width:90%;box-sizing:border-box;pointer-events:none;background:#191817f5;color:#fffaf1;border:1px solid #ffac5466;border-radius:16px;padding:10px 18px;text-align:center;font:600 14px/1.45 system-ui,sans-serif;box-shadow:0 5px 20px #0003";
+      "position:absolute;bottom:clamp(12px,15vh,142px);left:50%;width:max-content;max-width:94%;box-sizing:border-box;pointer-events:none;background:#191817f7;color:#fffaf1;border:1px solid #ffac5480;border-radius:18px;padding:16px clamp(12px,4vw,28px);text-align:center;font:500 clamp(14px,3.8vw,17px)/1.45 system-ui,sans-serif;box-shadow:0 8px 28px #0004";
+    const heading = document.createElement("div");
+    heading.textContent = "Congratulations!";
+    heading.style.cssText =
+      "color:#ffb449;font:800 clamp(19px,6.2vw,30px)/1.2 system-ui,sans-serif;letter-spacing:-.6px;margin-bottom:6px";
     const brand = document.createElement("div");
-    brand.textContent = preview
-      ? "Scroll Meter · Preview"
-      : "Scroll Meter · Congratulations!";
-    brand.style.cssText = "color:#ffb966;font-size:12px";
+    brand.textContent = preview ? "Scroll Meter · Preview" : "Scroll Meter";
+    brand.style.cssText =
+      "color:#d3ccc0;font-size:12px;margin-top:9px;letter-spacing:.6px";
     const amount = miles
-      ? distance(target,true)
+      ? distance(target, true)
       : target % 1000 === 0
         ? (target / 1000).toLocaleString("en-US") +
           (target === 1000 ? " kilometer" : " kilometers")
         : target.toLocaleString("en-US") +
           (target === 1 ? " meter" : " meters");
-    caption.append(brand, "You’ve scrolled " + amount + " in total.");
+    const value = document.createElement("strong");
+    value.textContent = amount;
+    value.style.cssText = "color:#ffcb78;font-weight:750;white-space:nowrap";
+    caption.append(heading, "You’ve scrolled ", value, " in total.", brand);
     shadow.append(caption);
     document.documentElement.append(host);
     const fade = caption.animate(
       [
         { opacity: 0, transform: "translate(-50%,8px)" },
-        { opacity: 1, transform: "translate(-50%,0)", offset: 0.1 },
+        { opacity: 1, transform: "translate(-50%,0)", offset: 0.06 },
         { opacity: 1, transform: "translate(-50%,0)", offset: 0.88 },
         { opacity: 0, transform: "translate(-50%,-4px)" },
       ],
-      { duration: 2200, fill: "both" },
+      { duration: 5000, fill: "both" },
     );
     const finish = dispose;
     fade.onfinish = () => {
       if (dispose === finish) cancel();
     };
 
-    const count = W < 500 ? 28 : 48;
+    const count = W < 500 ? 44 : 80;
     const sparks: Spark[] = [];
     for (let i = 0; i < count; i++) {
-      // Spawn along sweeping horizon pockets near outer & center bottom rim
-      const normX = 0.08 + (i / count) * 0.84;
-      const spread = -Math.PI / 2 + ((i % 9) - 4) * 0.16;
-      const speed = 2.6 + ((i * 19) % 28) * 0.15;
-      const radius = i % 5 === 0 ? 3.4 : 1.7 + (i % 3) * 0.65;
+      const side = i % 2 === 0 ? 1 : -1;
+      const inset = 0.035 + ((i * 17) % 23) * 0.008;
+      const normX = side === 1 ? inset : 1 - inset;
+      const spread = -Math.PI / 2 + side * ((i % 9) - 2) * 0.085;
+      const speed = 4.2 + ((i * 19) % 28) * 0.18;
+      const radius = i % 5 === 0 ? 5 : 2.4 + (i % 3) * 0.85;
       sparks.push({
         x: W * normX,
         y: H + 3,
         vx: Math.cos(spread) * speed,
         vy: Math.sin(spread) * speed - 0.9,
-        drag: 0.968 + radius * 0.004,
+        drag: 0.961 + radius * 0.004,
         gravity: 0.032 + radius * 0.008,
         phase: i * 1.1,
         sway: 0.25 + (i % 4) * 0.14,
         radius,
         rgb: amberPalette[i % amberPalette.length],
         alpha: 1,
-        born: Math.round(normX * 320),
+        born: (i >= count / 2 ? 1300 : 0) + ((i * 73) % 330),
       });
     }
 
     const start = performance.now();
-    const duration = 1320;
+    const duration = 3000;
+    let previous = 0;
     const done = dispose;
 
     const frame = (now: number) => {
@@ -153,9 +163,9 @@ export function bloom(target: number, miles: boolean, preview = false) {
       ctx.globalCompositeOperation = "lighter";
 
       // 1. Sleek Amber-Neon Horizon Tachometer Sweep Bar along bottom viewport edge
-      const sweepProg = Math.min(1, elapsed / 440);
-      const barFade =
-        elapsed < 440 ? 1 : Math.max(0, 1 - (elapsed - 440) / 560);
+      const wave = elapsed >= 1300 ? elapsed - 1300 : elapsed;
+      const sweepProg = Math.min(1, wave / 440);
+      const barFade = wave < 440 ? 1 : Math.max(0, 1 - (wave - 440) / 560);
       if (barFade > 0.01) {
         const headX = W * (0.05 + sweepProg * 0.9);
         const tailX = Math.max(0, headX - W * 0.42);
@@ -190,13 +200,16 @@ export function bloom(target: number, miles: boolean, preview = false) {
       for (const s of sparks) {
         if (elapsed < s.born) continue;
         const age = elapsed - s.born;
-        s.vx *= s.drag;
-        s.vy = s.vy * s.drag + s.gravity;
-        s.x += s.vx + Math.sin(now * 0.007 + s.phase) * s.sway;
-        s.y += s.vy;
+        if (age >= 1350) continue;
+        const dt = Math.min(3, Math.min(age, elapsed - previous) * 0.06);
+        const drag = s.drag ** dt;
+        s.vx *= drag;
+        s.vy = s.vy * drag + s.gravity * dt;
+        s.x += (s.vx + Math.sin(now * 0.007 + s.phase) * s.sway) * dt;
+        s.y += s.vy * dt;
 
         if (age > 480) {
-          s.alpha = Math.max(0, 1 - (age - 480) / 680);
+          s.alpha = Math.max(0, 1 - (age - 480) / 870);
         }
         if (s.alpha <= 0.01) continue;
 
@@ -210,7 +223,7 @@ export function bloom(target: number, miles: boolean, preview = false) {
           s.radius * 3.4,
         );
         glow.addColorStop(0, `rgba(${s.rgb}, ${s.alpha * 0.9})`);
-        glow.addColorStop(0.45, `rgba(${s.rgb}, ${s.alpha * 0.32})`);
+        glow.addColorStop(0.45, `rgba(${s.rgb}, ${s.alpha * 0.52})`);
         glow.addColorStop(1, `rgba(${s.rgb}, 0)`);
         ctx.fillStyle = glow;
         ctx.beginPath();
@@ -220,10 +233,11 @@ export function bloom(target: number, miles: boolean, preview = false) {
         // Crisp hot core
         ctx.fillStyle = `rgba(255, 251, 235, ${s.alpha * 0.92})`;
         ctx.beginPath();
-        ctx.arc(s.x, s.y, s.radius * 0.55, 0, Math.PI * 2);
+        ctx.arc(s.x, s.y, s.radius * 0.72, 0, Math.PI * 2);
         ctx.fill();
       }
 
+      previous = elapsed;
       ctx.restore();
       raf = requestAnimationFrame(frame);
     };

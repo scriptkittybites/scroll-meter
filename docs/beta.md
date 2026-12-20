@@ -1,3 +1,7 @@
+# Local beta 0.1.7
+
+All 14 unit tests and 3 headless Chromium checks passed. The milestone test checks the heading, distance, extended visibility, cleanup and pointer passthrough. Settings previews honor reduced motion.
+
 # Local beta 0.1.6
 
 All 14 unit tests and 3 headless Chromium tests (17 total) passed. To prevent tenths of a meter from misreading as ten times the actual distance (for example, `37.1 m` looking like `371 m`), the fifth split-drum in tenths mode is now visibly narrower (`#ba4208`) behind a wider dark decimal gap and a prominent high-contrast decimal dot, resting wheels snap cleanly to centered digits, and the metric headline displays matching `0.1 m` precision from `10 m` up to `1 km`. Earlier `0.1.5` precision updates also preserved thousandths of a mile on custom imperial targets.
