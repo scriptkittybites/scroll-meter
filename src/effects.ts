@@ -17,11 +17,11 @@ interface Spark {
 }
 
 const amberPalette = [
-  "255, 107, 53", // Neon Amber-Orange
-  "253, 224, 71", // Warm Gold
-  "251, 146, 60", // Tachometer Tangerine
-  "254, 240, 138", // White-Gold Hot Spark
-  "248, 113, 113", // Redline Coral
+  "255, 107, 53",
+  "253, 224, 71",
+  "251, 146, 60",
+  "254, 240, 138",
+  "248, 113, 113",
 ];
 
 let dispose: (() => void) | undefined;
@@ -122,8 +122,8 @@ export function bloom(target: number, miles: boolean, preview = false) {
 
     const count = W < 500 ? 44 : 80;
     const sparks: Spark[] = [];
-    for (let i = 0; i < count; i++) {
-      const side = i % 2 === 0 ? 1 : -1;
+      for (let i = 0; i < count; i++) {
+        const side = i % 2 === 0 ? 1 : -1;
       const inset = 0.035 + ((i * 17) % 23) * 0.008;
       const normX = side === 1 ? inset : 1 - inset;
       const spread = -Math.PI / 2 + side * ((i % 9) - 2) * 0.085;
@@ -162,7 +162,7 @@ export function bloom(target: number, miles: boolean, preview = false) {
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
 
-      // 1. Sleek Amber-Neon Horizon Tachometer Sweep Bar along bottom viewport edge
+      // bottom sweep line
       const wave = elapsed >= 1300 ? elapsed - 1300 : elapsed;
       const sweepProg = Math.min(1, wave / 440);
       const barFade = wave < 440 ? 1 : Math.max(0, 1 - (wave - 440) / 560);
@@ -181,7 +181,6 @@ export function bloom(target: number, miles: boolean, preview = false) {
         ctx.lineTo(headX, H - 1.5);
         ctx.stroke();
 
-        // Soft bottom ambient amber edge wash
         const wash = ctx.createRadialGradient(
           headX,
           H,
@@ -196,7 +195,7 @@ export function bloom(target: number, miles: boolean, preview = false) {
         ctx.fillRect(0, H - 120, W, 120);
       }
 
-      // 2. Weightless Luminous Amber & Gold Sparks with Air Drag & Breeze Sway
+      // corner sparks
       for (const s of sparks) {
         if (elapsed < s.born) continue;
         const age = elapsed - s.born;
@@ -213,7 +212,6 @@ export function bloom(target: number, miles: boolean, preview = false) {
         }
         if (s.alpha <= 0.01) continue;
 
-        // Outer neon halo
         const glow = ctx.createRadialGradient(
           s.x,
           s.y,
@@ -230,7 +228,6 @@ export function bloom(target: number, miles: boolean, preview = false) {
         ctx.arc(s.x, s.y, s.radius * 3.4, 0, Math.PI * 2);
         ctx.fill();
 
-        // Crisp hot core
         ctx.fillStyle = `rgba(255, 251, 235, ${s.alpha * 0.92})`;
         ctx.beginPath();
         ctx.arc(s.x, s.y, s.radius * 0.72, 0, Math.PI * 2);

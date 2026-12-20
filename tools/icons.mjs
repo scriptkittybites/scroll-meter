@@ -1,4 +1,4 @@
-// Rasterize the amber Moto Halo toolbar gauge icon at the sizes Chrome requests.
+// Generate 16/32/48/128px PNG icons for Chrome.
 import { chromium } from "playwright";
 const browser = await chromium.launch();
 try {

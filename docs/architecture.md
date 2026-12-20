@@ -1,38 +1,24 @@
-# Engineering decisions
+# Architecture
 
-This document describes the target design. See [beta implementation notes](beta.md) for shipped behavior and remaining gaps.
+Scroll Meter is a Chrome Manifest V3 extension written in TypeScript and bundled with `esbuild` (no UI framework, external runtime packages, or backend).
 
-## Platform and stack
+## Why an extension?
 
-Desktop Chrome Manifest V3 first. A website can measure only its own surfaces. A native wheel listener misses keyboard navigation and reports input even at a boundary. A browser extension can observe actual page positions across permitted sites. Defer mobile and other browsers until their injection, background and permission behavior passes the same fixtures.
+A regular webpage can only track scrolling inside itself, and raw `wheel` listeners miss keyboard scrolling (`Space`, `Page Down`, arrow keys) while still firing when you're stuck at the bottom of a page. Using a passive `scroll` listener in a content script lets us measure real scroll position changes on sites you allow.
 
-Use strict TypeScript, a small esbuild bundle per entry point, semantic HTML, CSS and SVG for the popup, Web Animations for short effects, and extension-origin IndexedDB for authoritative state. Use Vitest for pure modules and Playwright with a persistent Chromium profile for integration. Pin versions and record the tested browser range at the feasibility gate. No UI framework, map service, backend, account, remote code or analytics needed. IndexedDB adds schema work but allows totals, receipts and awards to commit together in a [read-write transaction](https://developer.mozilla.org/en-US/docs/Web/API/IDBTransaction).
+Site permissions are requested on click (`optional_host_permissions`), and `chrome.scripting` updates registered content scripts when permissions change. Open tabs need one refresh after you first allow a site. Iframes, PDFs, `chrome://` pages, the Chrome Web Store, and incognito tabs are skipped.
 
-Request scripting and optional HTTP/HTTPS host access through a user gesture. Use [runtime permissions](https://developer.chrome.com/docs/extensions/reference/api/permissions) and [registered content scripts](https://developer.chrome.com/docs/extensions/reference/api/scripting) for granted matches. Explain the exact match scope. Reconcile registrations on startup and permission changes. Require reload on already open pages in v1. On removal stop collectors, discard pending data and reject further writes from revoked pages. Keep incognito disabled. Exclude browser UI, restricted store pages, PDFs, local files and subframes. Report unsupported status where detectable, otherwise show “No tracker connected”.
+## Distance math
 
-## Measurement contract v1
+We sum vertical scroll offset changes (`Math.abs(y - lastY)`) in CSS pixels and convert at the standard 96 CSS pixels per inch:
 
-The unit of record is a fractional CSS pixel of observed vertical travel. For each supported scroller add the absolute change between consecutive eligible offsets. A movement from 0 to 120 to 80 contributes 160. Never sum wheel deltas, input counts or elapsed time. Both directions count. Reversals between samples are lost.
+`meters = px * 0.0254 / 96` (roughly 3.78M CSS pixels per km, and 1,609.344 m per mile).
 
-**Meters = CSS pixels × 0.0254 / 96.** One kilometer is about 3,779,527.56 CSS px. Compare unrounded totals with thresholds. Floor progress labels near a boundary so the UI never announces a kilometer early. Preserve raw totals and a conversion version.
+We intentionally don't multiply by `devicePixelRatio` because DPR changes with browser zoom and doesn't tell you real monitor PPI anyway. Readouts are floored near milestones so the display doesn't round up to `1 km` before you actually cross 1,000 m.
 
-The [CSS length standard](https://www.w3.org/TR/css-values-4/#absolute-lengths) fixes the ratio between CSS inches and pixels. Screens can anchor units to a reference pixel. A ruler held to the glass can disagree. [Device pixel ratio](https://developer.mozilla.org/en-US/docs/Web/API/Window/devicePixelRatio) changes with page zoom and does not provide physical pixel density. Screen diagonal, display scaling, external monitors and pinch magnification complicate physical estimates. Do not multiply by DPR or infer screen dimensions. Equal CSS travel earns equal credit across devices. A viewport-sized page-down will vary with window size and reflow. If later offering ruler calibration, store a separate optional scale per user-selected setup, require recalibration after display changes and keep awards on the original scale.
+## How pieces talk to each other
 
-Suggested help text — “We use 96 page pixels per inch. Your screen may show a different physical length. Automatic page movement can count too.”
-
-## Collector
-
-- Seed the document scrolling element on activation. Listen passively for scroll in capture phase at the document. Normalize document events to that root. Support conventional vertical overflow elements in the top document using a WeakMap keyed by actual target. Never add an ancestor’s movement unless its own offset changes. First sight of an unknown nested scroller seeds its baseline, losing that first step. No DOM scan.
-- Read [fractional scrollTop](https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollTop) once per delivered event. Retain fractions. Avoid geometry reads, style writes and messaging on the hot path. Standard downward layouts only. On negative offsets invalidate and rebase on return. Reverse layouts, elastic overscroll, closed shadow trees, virtualized resets, transform-only feeds and frame content are outside the accuracy guarantee.
-- Wheel, trackpad momentum, touch, keys, scrollbars, smooth scroll and scripts all count if they move a supported offset. No reliable intent signal separates them. Count visible movement including anchor jumps, find and automatic scrolling. Layout shifts can inflate totals. Do not silently cap long jumps. Test their frequency on controlled pages before adding heuristics.
-- Count only while visible and focused. Flush on blur, hidden and pagehide as a best effort. Reset baselines on resume, pageshow including back-forward cache, navigation, resize, visual viewport scale changes and detected DPR changes. Invalidate nested baselines together. Skip restoration until the first stable frame. Delayed restoration may still count. Pinch panning without layout scroll contributes zero.
-
-## Boundaries and persistence
-
-1. **Collector → worker.** A pure accumulator feeds an adapter. While dirty, send at most one batch per second per document plus lifecycle flushes. Include schema, random short-lived stream ID, tracking generation, sequence and fractional delta. One batch in flight, accumulate the next separately. Retry an unacknowledged batch unchanged with bounded backoff. Expire streams after 24 hours and renegotiate before sending new data. Never replay expired batches.
-2. **Worker → ledger.** Validate extension sender, granted top frame, stream binding, generation, finite positive values and expected sequence. Never accept arbitrary totals or award commands. Use a single overlapping read-write transaction for receipt high-water mark, lifetime, day and milestone decisions. Duplicate sequence gets acknowledgement only. Reject gaps and stale generations. Acknowledge after completion. Reopen state on every wake because [Chrome can terminate idle workers](https://developer.chrome.com/docs/extensions/develop/concepts/service-workers/lifecycle). Register handlers at startup. Keep no correctness-critical globals.
-3. **Ledger → views.** Expose immutable versioned snapshots of period totals, daily series, earned markers, next target and status. Refresh on popup open and committed changes while subscribed. The collector never imports a theme. Only a separate effects adapter receives a minimal celebration cue in the originating document. Views cannot mutate totals.
-
-Use local calendar date at first accepted commit. A batch spanning midnight belongs to the new day. Seven and thirty days include today and preceding calendar dates, never fixed 24-hour windows. Keep the latest 90 local dates, prune on writes and startup, and retain lifetime and awards until reset. Time-zone changes can shift date attribution. Never rebucket past totals. Store settings, schema version and generation separately within the same database. Store only opaque stream receipts with expiry and sequence, no event log. Keep transient document bindings in memory or revalidate on reconnect. Never persist URLs, titles, domains, page text, inputs, tab IDs or user identifiers. Browser-managed grants reveal allowed sites in browser settings.
-
-Pause rotates generation and stops collection. Resume starts from fresh offsets. Clear all atomically removes totals, receipts, awards and preferences, rotates generation, pauses and clears active effects. Explain that browser grants remain separately revocable. Keep migrations transactional and test upgrades against old fixtures. On database failure show an error, bound pending memory to two batches per stream and stop after retry exhaustion. Never silently initialize over unreadable data. Abrupt tab loss can lose uncommitted travel. Local data can be lost on uninstall, profile loss or [storage eviction](https://developer.chrome.com/docs/extensions/develop/concepts/storage-and-cookies). No cloud recovery.
+1. `src/collector.ts` listens passively for `scroll` on the page and nested scrollable containers (using a `WeakMap` for last offsets). It batches movement once a second while active and flushes on tab hide/blur. When the popup is open, a short-lived port sends ~80 ms speed samples straight to the dial without writing them to disk.
+2. `src/worker.ts` and `src/protocol.ts` verify the message format (`protocol = 1`), sender, top frame, and site permissions before writing anything.
+3. `src/ledger.ts` and `src/domain.ts` save totals, daily buckets (kept for 90 days), awards, and message sequence receipts together in one IndexedDB transaction so a retried message never gets counted twice. No URLs, titles, or page text are stored.
+4. `src/popup.ts` draws the odometer drums, 30-day bars, and speed dial on `<canvas>` and stops the animation loop as soon as movement settles. `src/effects.ts` mounts the temporary milestone toast and sparks inside a closed Shadow DOM container with `pointer-events: none`.

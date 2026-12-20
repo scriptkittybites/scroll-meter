@@ -12,7 +12,7 @@
     "128": "icon128.png"
   },
   "minimum_chrome_version": "120",
-  "description": "Measure how far pages travel on a tactile split-drum odometer and amber Moto Halo gauge. Totals stay on this device.",
+  "description": "Tracks how far you scroll in meters or miles with a rolling odometer and live speed dial. Stored locally in your browser.",
   "incognito": "not_allowed",
   "permissions": ["activeTab", "scripting"],
   "optional_host_permissions": ["https://*/*", "http://*/*"],

@@ -41,7 +41,7 @@ let selected = 0,
   editingTarget: number | null = null,
   state: State | undefined;
 
-// Instrument physics & car-ignition warm-up state
+// Gauge animation state
 let booted = false,
   rafId = 0,
   warmupStart = 0,
@@ -91,7 +91,7 @@ function podScaleKm(lifetimeMeters: number) {
   return Math.pow(10, Math.ceil(Math.log10(km + 0.001)));
 }
 
-// Brushed anodized aluminum procedural grain pattern
+// Subtle noise texture for the faceplate
 const grainTile = document.createElement("canvas");
 grainTile.width = 80;
 grainTile.height = 80;
@@ -293,13 +293,12 @@ function stepLoop(now: number) {
   if (warming) {
     const elapsed = now - warmupStart;
     if (elapsed < 160) {
-      // Phase 1: Power-on self-check wake
       desiredNorm = 0;
       desiredDrums = 0;
       haloPulse = elapsed / 160;
       throttleRpm = (elapsed / 160) * 0.5;
     } else if (elapsed < 650) {
-      // Phase 2: Full-scale automotive redline sweep + drum warm-up spin
+      // Startup needle sweep
       const u = (elapsed - 160) / 490;
       const ease = Math.sin(u * Math.PI * 0.5);
       desiredNorm = 1.0 * ease;
@@ -308,7 +307,6 @@ function stepLoop(now: number) {
       throttleRpm = ease;
       haloPulse = 0.85;
     } else {
-      // Phase 3: Release from redline onto live distance
       desiredNorm = targetPodNorm;
       desiredDrums = targetPeriodMeters;
     }
@@ -369,7 +367,6 @@ function paintInstrument(now: number) {
   const warmProgress = warming ? (now - warmupStart) / 1180 : 1;
   const powerAlpha = warming ? Math.min(1, (now - warmupStart) / 150) : 1;
 
-  // 1. Brushed Warm-Aluminum Outer Chassis
   const chassis = ctx.createLinearGradient(0, 0, 0, H);
   chassis.addColorStop(0, "#efede7");
   chassis.addColorStop(1, "#dad6cc");
@@ -384,7 +381,6 @@ function paintInstrument(now: number) {
     }
   }
 
-  // Recessed inner faceplate
   const pad = 8;
   const plateH = H - pad * 2;
   ctx.fillStyle = "#e5e2d9";
@@ -395,7 +391,6 @@ function paintInstrument(now: number) {
   ctx.fill();
   ctx.stroke();
 
-  // Machined vertical divider groove
   const splitX = Math.round(W * 0.535);
   ctx.strokeStyle = "rgba(120,113,108,0.22)";
   ctx.lineWidth = 1;
@@ -409,7 +404,7 @@ function paintInstrument(now: number) {
   ctx.lineTo(splitX + 1, H - pad - 12);
   ctx.stroke();
 
-  // 4 Machined Corner Slot Screws
+  // Corner screws
   [
     [pad + 9, pad + 9],
     [W - pad - 9, pad + 9],
@@ -453,7 +448,7 @@ function drawLeftOdometer(
   const drumH = 44;
   const drumY = pad + 30;
 
-  // Use 0.1m tenth-wheel precision under 10,000m so even short scrolls visibly spin the orange barrel!
+  // Show 0.1m tenths below 10 km so short scrolls visibly move the rightmost wheel
   const smallUnit = state.miles ? 0.3048 : 1;
   const km = targetPeriodMeters / smallUnit >= 100000;
   const divisor = km ? unit() : smallUnit;
@@ -541,7 +536,7 @@ function drawLeftOdometer(
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
 
-  // Recessed Status / Day Hover Pill
+  // Status / hovered day pill
   const pillY = drumY + drumH + 13;
   ctx.fillStyle = "#d8d4c8";
   ctx.beginPath();
@@ -574,7 +569,7 @@ function drawLeftOdometer(
           : "LOCAL LEDGER READY";
   ctx.fillText(pillText, leftX + 14, pillY + 13.2);
 
-  // Bottom: Real 30-Day Ledger Pulse Bars from state.days
+  // 30-day bar chart
   const eqBaseY = H - pad - 15;
   ctx.fillStyle = "#78716c";
   ctx.font = "700 9px ui-monospace, SFMono-Regular, Consolas, monospace";
@@ -632,7 +627,6 @@ function drawRightAmberPod(
   const amberRgb = "255, 107, 53";
   const redline = "#ef4444";
 
-  // Cast shadow onto aluminum chassis
   ctx.save();
   ctx.shadowColor = "rgba(0,0,0,0.26)";
   ctx.shadowBlur = 11;
@@ -643,7 +637,7 @@ function drawRightAmberPod(
   ctx.fill();
   ctx.restore();
 
-  // CNC-machined chamfered metallic outer bezel
+  // Outer bezel
   const bezel = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
   bezel.addColorStop(0, "#fafaf9");
   bezel.addColorStop(0.3, "#a8a29e");
@@ -660,7 +654,6 @@ function drawRightAmberPod(
   ctx.arc(cx, cy, R + 2.8, 0, Math.PI * 2);
   ctx.fill();
 
-  // Smoked-glass pod face
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, R + 0.5, 0, Math.PI * 2);
@@ -673,7 +666,6 @@ function drawRightAmberPod(
   ctx.fillStyle = podBg;
   ctx.fillRect(cx - R - 2, cy - R - 2, R * 2 + 4, R * 2 + 4);
 
-  // Warm amber backlight bleed
   const glow = (0.11 + haloPulse * 0.34 + throttleRpm * 0.14) * powerAlpha;
   const amb = ctx.createRadialGradient(cx, cy, R * 0.12, cx, cy, R);
   amb.addColorStop(0, `rgba(${amberRgb}, ${glow})`);
@@ -685,7 +677,6 @@ function drawRightAmberPod(
   const sweepA = (240 * Math.PI) / 180;
   const norm = Math.min(1, Math.max(0, needleNorm));
 
-  // Unlit arc tracks
   ctx.lineCap = "round";
   ctx.strokeStyle = "rgba(255,255,255,0.08)";
   ctx.lineWidth = 3.5;
@@ -698,7 +689,7 @@ function drawRightAmberPod(
   ctx.arc(cx, cy, R - 5, startA + sweepA * 0.81, startA + sweepA);
   ctx.stroke();
 
-  // Comet-Tail Swept Amber-Orange Neon Halo Arc
+  // Active speed arc
   if (norm > 0.003 && powerAlpha > 0.1) {
     const segs = 24;
     ctx.save();
@@ -723,7 +714,7 @@ function drawRightAmberPod(
     ctx.restore();
   }
 
-  // 40 Phosphor-Illuminated Laser Ticks & Bike Scale Numerals
+  // Dial ticks and scale labels
   const lifeMeters = meters(state.px);
   const speedMax = state.miles ? 5 : 2;
   ctx.textAlign = "center";
@@ -732,7 +723,7 @@ function drawRightAmberPod(
   for (let i = 0; i <= 40; i++) {
     const frac = i / 40;
     const a = startA + frac * sweepA;
-    const major = i % 8 === 0; // 5 clean major labels around compact pod (0, 2, 4, 6, 8, 10)
+    const major = i % 8 === 0;
     const mid = i % 4 === 0;
     const dist = Math.abs(frac - norm);
     const lit = frac <= norm + 0.004 && powerAlpha > 0.15;
@@ -779,7 +770,7 @@ function drawRightAmberPod(
     }
   }
 
-  // Inner Segmented Throttle / RPM Ring
+  // Inner segment ring
   const innerR = R * 0.49;
   const rpmSegs = 20;
   const litRpm = Math.round(
@@ -800,7 +791,7 @@ function drawRightAmberPod(
     ctx.stroke();
   }
 
-  // Illuminated Perimeter Moto Halo Pointer (sits cleanly outside numerals so labels are never occluded)
+  // Outer pointer (kept outside the numbers so it doesn't cross over labels)
   if (powerAlpha > 0.1) {
     const na = startA + norm * sweepA;
     ctx.save();
@@ -823,7 +814,7 @@ function drawRightAmberPod(
     ctx.restore();
   }
 
-  // Center Digital OLED Sub-Hub
+  // Center lifetime readout
   const hubR = innerR * 0.82;
   ctx.fillStyle = "#080a0f";
   ctx.strokeStyle = `rgba(${amberRgb}, ${(0.3 + haloPulse * 0.5) * powerAlpha})`;
@@ -858,7 +849,7 @@ function drawRightAmberPod(
   ctx.font = "600 7.5px ui-monospace, SFMono-Regular, Consolas, monospace";
   ctx.fillText(state.miles ? "FT / SEC" : "M / SEC", cx, cy + R * 0.72);
 
-  // Diagonal curved smoked-glass sheen
+  // Glass reflection
   const sheen = ctx.createLinearGradient(
     cx - R,
     cy - R,
@@ -1067,7 +1058,7 @@ async function sync() {
   await status();
 }
 
-// Interactive hover on 30-day bars & click-to-recalibrate ignition sweep
+// Hover 30-day bars or click dial to replay startup sweep
 canvas.addEventListener("mousemove", (e) => {
   const r = canvas.getBoundingClientRect();
   const mx = e.clientX - r.left;
